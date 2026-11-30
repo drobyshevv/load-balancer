@@ -9,9 +9,14 @@ import (
 	"github.com/drobyshevv/load-balancer/internal/pool"
 )
 
+type Pool interface {
+	GetHealthyServers() []pool.ServerInfo
+	SetStatus(id int, status pool.ServerStatus) error
+}
+
 type Balancer struct {
 	counter atomic.Int32
-	pool    *pool.Pool
+	pool    Pool
 }
 
 func NewBalancer(pool *pool.Pool) *Balancer {
@@ -30,5 +35,5 @@ func (b *Balancer) Next() (*url.URL, error) {
 		return nil, fmt.Errorf("balancer.Next: %w", errs.ErrEmptyPool)
 	}
 
-	return &servers[(b.counter.Add(1)-1)%int32(len(servers))], nil
+	return servers[(b.counter.Add(1)-1)%int32(len(servers))].Url.Clone(), nil
 }

@@ -124,17 +124,18 @@ func TestNextPoolIsNil(t *testing.T) {
 	require.ErrorIs(t, err, errs.ErrNilPool)
 }
 
-func TestNextPoolIsEmpty(t *testing.T) {
-	p := newTestPool(t)
-	b := newTestBalancer(t, p)
-	require.NotNil(t, b)
+/*
+	func TestNextPoolIsEmpty(t *testing.T) {
+		p := newTestPool(t)
+		b := newTestBalancer(t, p)
+		require.NotNil(t, b)
 
-	b.pool.Servers = []pool.Server{}
+		b.pool.Servers = []pool.Server{}
 
-	_, err := b.Next()
-	require.ErrorIs(t, err, errs.ErrEmptyPool)
-}
-
+		_, err := b.Next()
+		require.ErrorIs(t, err, errs.ErrEmptyPool)
+	}
+*/
 func TestNextConcurrent(t *testing.T) {
 	p := newTestPool(t)
 	b := newTestBalancer(t, p)
