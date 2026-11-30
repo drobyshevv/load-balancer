@@ -18,50 +18,94 @@ const (
 )
 
 type Pool struct {
-	Servers []Server
+	servers map[int]*Server
+	order   []int
 }
 
 type Server struct {
 	mu     sync.RWMutex
-	url    *url.URL
+	url    url.URL
 	status ServerStatus
+}
+
+type ServerInfo struct {
+	ID     int
+	Url    url.URL
+	Status ServerStatus
 }
 
 func NewPool(urls []url.URL) (*Pool, error) {
 	if len(urls) == 0 {
 		return nil, fmt.Errorf("pool.NewPool: %w", errs.ErrEmptyUrls)
 	}
-	s := []Server{}
-	for _, u := range urls {
-		s = append(s, Server{
-			url:    u.Clone(),
+	s := make(map[int]*Server, len(urls))
+	o := make([]int, 0, len(urls))
+	for i, u := range urls {
+		s[i] = &Server{
+			url:    *u.Clone(),
 			status: ServerStatusRegistered,
-		})
+		}
+		o = append(o, i)
 	}
 	return &Pool{
-		Servers: s,
+		servers: s,
+		order:   o,
 	}, nil
 }
 
-func (p *Pool) GetHealthyServers() []url.URL {
-	servers := []url.URL{}
-	for i := range p.Servers {
-		s := &p.Servers[i]
+func (p *Pool) GetAllServers() []ServerInfo {
+	servers := []ServerInfo{}
+
+	for _, id := range p.order {
+		s := p.servers[id]
 		s.mu.RLock()
-		if s.status == ServerStatusOk || s.status == ServerStatusRegistered {
-			servers = append(servers, *s.url.Clone())
-		}
+		servers = append(servers, ServerInfo{
+			ID:     id,
+			Url:    *s.url.Clone(),
+			Status: s.status,
+		})
 		s.mu.RUnlock()
 	}
 	return servers
 }
 
-func (s *Server) SetStatus(status ServerStatus) {
+func (p *Pool) GetHealthyServers() []ServerInfo {
+	servers := []ServerInfo{}
+
+	for _, id := range p.order {
+		s := p.servers[id]
+		info, ok := s.info(id)
+		if !ok {
+			continue
+		}
+		servers = append(servers, info)
+	}
+	return servers
+}
+
+func (p *Pool) SetStatus(id int, status ServerStatus) error {
+	s, ok := p.servers[id]
+	if !ok {
+		return fmt.Errorf("pool.SetStatus: %w", errs.ErrUnknownServerID)
+	}
 	s.mu.Lock()
 	s.status = status
 	s.mu.Unlock()
+	return nil
 }
 
-func (s *Server) GetHost() string {
-	return s.url.Host
+func (s *Server) info(id int) (ServerInfo, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	if s.status != ServerStatusOk &&
+		s.status != ServerStatusRegistered {
+		return ServerInfo{}, false
+	}
+
+	return ServerInfo{
+		ID:     id,
+		Url:    *s.url.Clone(),
+		Status: s.status,
+	}, true
 }
