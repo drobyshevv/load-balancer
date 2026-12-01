@@ -7,7 +7,9 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
+	"time"
 
+	"github.com/drobyshevv/load-balancer/internal/config"
 	errs "github.com/drobyshevv/load-balancer/internal/errors"
 	"github.com/drobyshevv/load-balancer/internal/pool"
 	"github.com/stretchr/testify/assert"
@@ -50,6 +52,14 @@ func newTestURLs(t *testing.T, servers ...*httptest.Server) []url.URL {
 	return urls
 }
 
+func newTestConfig() config.HealthCheck {
+	return config.HealthCheck{
+		Interval: time.Second,
+		Timeout:  time.Second,
+		Path:     "/health",
+	}
+}
+
 func TestNewHealthcheck(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 
@@ -61,23 +71,13 @@ func TestNewHealthcheck(t *testing.T) {
 	pool := newTestPool(t, urls)
 	require.NotNil(t, pool)
 
-	h, err := NewHealthcheck(log, pool)
+	h, err := NewHealthcheck(log, newTestConfig(), pool)
 	require.NoError(t, err)
 	require.NotNil(t, h)
 }
 
 func TestNewHealthcheckWhenLoggerIsNil(t *testing.T) {
-	server := newTestServer(t, 200)
-	require.NotNil(t, server)
-
-	urls := newTestURLs(t, server)
-
-	pool := newTestPool(t, urls)
-	require.NotNil(t, pool)
-
-	pool = nil
-
-	_, err := NewHealthcheck(nil, pool)
+	_, err := NewHealthcheck(nil, newTestConfig(), nil)
 	require.ErrorIs(t, err, errs.ErrNilLogger)
 }
 
@@ -96,7 +96,7 @@ func TestCheck(t *testing.T) {
 	p := newTestPool(t, urls)
 	require.NotNil(t, p)
 
-	h, err := NewHealthcheck(log, p)
+	h, err := NewHealthcheck(log, newTestConfig(), p)
 	require.NoError(t, err)
 	require.NotNil(t, h)
 
@@ -127,7 +127,7 @@ func TestCheckWhenAllServersUnavailable(t *testing.T) {
 	p := newTestPool(t, urls)
 	require.NotNil(t, p)
 
-	h, err := NewHealthcheck(log, p)
+	h, err := NewHealthcheck(log, newTestConfig(), p)
 	require.NoError(t, err)
 	require.NotNil(t, h)
 
@@ -156,7 +156,7 @@ func TestCheckWhenServerRecovered(t *testing.T) {
 	p := newTestPool(t, urls)
 	require.NotNil(t, p)
 
-	h, err := NewHealthcheck(log, p)
+	h, err := NewHealthcheck(log, newTestConfig(), p)
 	require.NoError(t, err)
 	require.NotNil(t, h)
 
@@ -182,7 +182,7 @@ func TestRunWhenContextCanceled(t *testing.T) {
 	p := newTestPool(t, urls)
 	require.NotNil(t, p)
 
-	h, err := NewHealthcheck(log, p)
+	h, err := NewHealthcheck(log, newTestConfig(), p)
 	require.NoError(t, err)
 	require.NotNil(t, h)
 

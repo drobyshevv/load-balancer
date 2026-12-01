@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/drobyshevv/load-balancer/internal/config"
 	errs "github.com/drobyshevv/load-balancer/internal/errors"
 	"github.com/drobyshevv/load-balancer/internal/pool"
 )
@@ -17,11 +18,12 @@ type Pool interface {
 
 type Healthcheck struct {
 	log    *slog.Logger
+	cfg    config.HealthCheck
 	pool   Pool
 	client *http.Client
 }
 
-func NewHealthcheck(log *slog.Logger, pool Pool) (*Healthcheck, error) {
+func NewHealthcheck(log *slog.Logger, cfg config.HealthCheck, pool Pool) (*Healthcheck, error) {
 	if log == nil {
 		return nil, errs.ErrNilLogger
 	}
@@ -30,13 +32,14 @@ func NewHealthcheck(log *slog.Logger, pool Pool) (*Healthcheck, error) {
 
 	return &Healthcheck{
 		log:    log,
+		cfg:    cfg,
 		pool:   pool,
 		client: &http.Client{},
 	}, nil
 }
 
 func (h *Healthcheck) Run(ctx context.Context) error {
-	ticker := time.NewTicker(time.Second * 5)
+	ticker := time.NewTicker(h.cfg.Interval)
 	defer ticker.Stop()
 
 	for {
@@ -59,8 +62,8 @@ func (h *Healthcheck) check(ctx context.Context) error {
 	}
 
 	for _, s := range servers {
-		checkCtx, cancel := context.WithTimeout(ctx, time.Second*3)
-		req, err := http.NewRequestWithContext(checkCtx, http.MethodGet, s.Url.String()+"/health", nil)
+		checkCtx, cancel := context.WithTimeout(ctx, h.cfg.Timeout)
+		req, err := http.NewRequestWithContext(checkCtx, http.MethodGet, s.Url.String()+h.cfg.Path, nil)
 		if err != nil {
 			cancel()
 			continue
