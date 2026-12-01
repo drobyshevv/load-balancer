@@ -2,12 +2,13 @@ package proxy
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
 
 	"github.com/drobyshevv/load-balancer/internal/balancer"
+	errs "github.com/drobyshevv/load-balancer/internal/errors"
 )
 
 type targetKey struct{}
@@ -37,7 +38,12 @@ func NewProxy(b *balancer.Balancer) *Proxy {
 func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	next, err := p.balancer.Next()
 	if err != nil {
-		fmt.Println(err)
+		switch {
+		case errors.Is(err, errs.ErrAllServersUnavailable):
+			http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
+		default:
+			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		}
 		return
 	}
 
