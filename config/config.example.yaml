@@ -1,0 +1,15 @@
+server:
+  addr: ":8080"
+  timeout: 5s
+
+algorithm: "round_robin"
+
+health_check:
+  interval: 5s
+  timeout: 2s
+  path: "/health"
+
+backends:
+  - url: "http://localhost:8081"
+  - url: "http://localhost:8082"
+  - url: "http://localhost:8083"
