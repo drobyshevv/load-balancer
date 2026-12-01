@@ -45,7 +45,6 @@ func newTestPool(t *testing.T) *pool.Pool {
 	}
 
 	return p
-
 }
 
 func newTestBalancer(t *testing.T, pool *pool.Pool) *Balancer {
@@ -65,10 +64,21 @@ func newTestPoolWithURLs(t *testing.T, urls []url.URL) *pool.Pool {
 	return p
 }
 
+func setAllServersHealthy(t *testing.T, p *pool.Pool) {
+	t.Helper()
+
+	for _, s := range p.GetAllServers() {
+		err := p.SetStatus(s.ID, pool.ServerStatusOk)
+		require.NoError(t, err)
+	}
+}
+
 func TestNext(t *testing.T) {
 	p := newTestPool(t)
 	b := newTestBalancer(t, p)
 	require.NotNil(t, b)
+
+	setAllServersHealthy(t, p)
 
 	urls := newTestURLs(t)
 
@@ -106,6 +116,8 @@ func TestNextAloneServer(t *testing.T) {
 	p := newTestPoolWithURLs(t, urls)
 	b := newTestBalancer(t, p)
 
+	setAllServersHealthy(t, p)
+
 	for range 5 {
 		url, err := b.Next()
 		require.NoError(t, err)
@@ -124,21 +136,13 @@ func TestNextWhenPoolIsNil(t *testing.T) {
 	require.ErrorIs(t, err, errs.ErrNilPool)
 }
 
-/*
-	func TestNextPoolIsEmpty(t *testing.T) {
-		p := newTestPool(t)
-		b := newTestBalancer(t, p)
-		require.NotNil(t, b)
-
-		b.pool.Servers = []pool.Server{}
-
-		_, err := b.Next()
-		require.ErrorIs(t, err, errs.ErrEmptyPool)
-	}
-*/
 func TestNextConcurrent(t *testing.T) {
 	p := newTestPool(t)
+	require.NotNil(t, p)
 	b := newTestBalancer(t, p)
+	require.NotNil(t, b)
+
+	setAllServersHealthy(t, p)
 
 	wg := sync.WaitGroup{}
 	count := make(chan *url.URL, 100)
