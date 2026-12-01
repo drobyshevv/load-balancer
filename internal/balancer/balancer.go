@@ -19,7 +19,7 @@ type Balancer struct {
 	pool    Pool
 }
 
-func NewBalancer(pool *pool.Pool) *Balancer {
+func NewBalancer(pool Pool) *Balancer {
 	return &Balancer{
 		counter: atomic.Int32{},
 		pool:    pool,
@@ -32,7 +32,7 @@ func (b *Balancer) Next() (*url.URL, error) {
 	}
 	servers := b.pool.GetHealthyServers()
 	if len(servers) == 0 {
-		return nil, fmt.Errorf("balancer.Next: %w", errs.ErrEmptyPool)
+		return nil, fmt.Errorf("balancer.Next: %w", errs.ErrAllServersUnavailable)
 	}
 
 	return servers[(b.counter.Add(1)-1)%int32(len(servers))].Url.Clone(), nil

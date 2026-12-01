@@ -113,7 +113,7 @@ func TestNextAloneServer(t *testing.T) {
 	}
 }
 
-func TestNextPoolIsNil(t *testing.T) {
+func TestNextWhenPoolIsNil(t *testing.T) {
 	p := newTestPool(t)
 	b := newTestBalancer(t, p)
 	require.NotNil(t, b)
