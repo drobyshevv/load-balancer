@@ -98,8 +98,7 @@ func (s *Server) info(id int) (ServerInfo, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	if s.status != ServerStatusOk &&
-		s.status != ServerStatusRegistered {
+	if s.status != ServerStatusOk {
 		return ServerInfo{}, false
 	}
 
