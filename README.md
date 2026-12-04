@@ -1,3 +1,21 @@
+# Go Load Balancer
+
+## Features
+
+- HTTP Reverse Proxy — forwards incoming HTTP requests to backend servers and returns their responses to clients.
+
+- Round Robin — distributes requests sequentially across available backend servers.
+
+- Health Checks — periodically checks backend availability through HTTP health endpoints.
+
+- Backend Pool — stores backend servers and their health status.
+
+- Automatic Recovery — restores unhealthy backends to the load balancing pool after a successful health check.
+
+- Error Handling — returns 503 Service Unavailable when no healthy backends are available.
+
+- Graceful Shutdown — handles SIGINT and SIGTERM signals and shuts down the application gracefully.
+
 ## Request Flow
 
 The diagram below illustrates how the load balancer processes an incoming HTTP request.
